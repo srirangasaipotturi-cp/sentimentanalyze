@@ -65,8 +65,9 @@ function VideoPage() {
       setStep(3);
       setResult(r.result);
       setStep(4);
-      await saveAnalysis({ kind: "video", input_preview: file.name, sentiment: r.result.fusion.sentiment, confidence: r.result.fusion.confidence, model: "Multimodal fusion", processing_ms: r.result.processingMs, details: r.result });
-      void qc.invalidateQueries({ queryKey: ["analyses"] });
+      const saved = await saveAnalysis({ kind: "video", input_preview: file.name, sentiment: r.result.fusion.sentiment, confidence: r.result.fusion.confidence, model: "Multimodal fusion", processing_ms: r.result.processingMs, details: r.result });
+      if (saved) void qc.invalidateQueries({ queryKey: ["analyses"] });
+      else toast("Sign in to save this result to your history.");
     } catch (e) {
       setStep(-1);
       toast.error(e instanceof Error ? e.message : "Analysis failed");

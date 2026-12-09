@@ -14,6 +14,9 @@ import appCss from "../styles.css?url";
 import { AppShell } from "../components/app/AppShell";
 import { Toaster } from "../components/ui/sonner";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { supabase } from "@/integrations/supabase/client";
+import { claimBrowserHistory } from "@/lib/history.functions";
+import { getClientId } from "@/lib/history";
 
 function NotFoundComponent() {
   return (
@@ -125,6 +128,17 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      void router.invalidate();
+      if (event === "SIGNED_IN") {
+        void claimBrowserHistory({ data: { clientId: getClientId() } }).then(() => queryClient.invalidateQueries());
+      } else if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
+    });
+    return () => data.subscription.unsubscribe();
+  }, [router, queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>

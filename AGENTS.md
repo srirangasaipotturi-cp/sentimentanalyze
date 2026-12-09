@@ -33,5 +33,6 @@ use the editor.
 - AI calls (text classification, frame expressions, transcription) live in src/lib/sentiment.server.ts behind server functions in sentiment.functions.ts; the Python/scikit-learn stack from the spec is replaced by the AI Gateway because the app runs on Workers.
 - Fusion rule and metrics are pure functions in src/lib/sentiment.ts with tests in src/test/sentiment.test.ts; change them there only.
 - Video frames are sampled in the browser (src/lib/frames.ts); the server receives frames plus the video file (≤25 MB) for transcription.
-- History is scoped by an anonymous per-browser client_id (no accounts yet); reads and deletes go through server functions in src/lib/history.functions.ts because the table allows only inserts from browsers.
+- Analyses belong to the signed-in user (user_id, owner-only RLS); History and Analytics live under _authenticated. Pre-sign-in rows made in a browser are claimed once via claimBrowserHistory (by client_id).
 - Chart colors use theme tokens via src/lib/palette.ts, never hex literals.
+- Profiles (display name, avatar) are created by a signup trigger; avatars live in the private `avatars` bucket under `<user_id>/` and are shown via signed URLs (public buckets are blocked). avatar_url stores `storage:<path>` for uploads or an https URL from the sign-in provider.

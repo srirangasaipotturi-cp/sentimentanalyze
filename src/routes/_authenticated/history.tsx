@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { GlassCard, PageHeader, SentimentBadge } from "@/components/app/ui";
 import { deleteAnalysis, listAnalyses } from "@/lib/history";
 
-export const Route = createFileRoute("/history")({
+export const Route = createFileRoute("/_authenticated/history")({
   head: () => ({
     meta: [
       { title: "History — SentimentAI" },
@@ -41,7 +41,7 @@ function HistoryPage() {
 
   return (
     <div>
-      <PageHeader title="History" subtitle="Every analysis you've run in this browser." />
+      <PageHeader title="History" subtitle="Every analysis saved to your account, on any device." />
       <GlassCard>
         <div className="mb-4 flex flex-wrap gap-2">
           <Input aria-label="Search" placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-xs bg-background/40" />

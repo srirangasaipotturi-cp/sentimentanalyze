@@ -26,6 +26,7 @@ export type Database = {
           model: string
           processing_ms: number
           sentiment: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -39,6 +40,7 @@ export type Database = {
           model?: string
           processing_ms?: number
           sentiment: string
+          user_id?: string | null
         }
         Update: {
           client_id?: string
@@ -51,6 +53,32 @@ export type Database = {
           model?: string
           processing_ms?: number
           sentiment?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          display_name: string | null
+          id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          display_name?: string | null
+          id: string
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          updated_at?: string
         }
         Relationships: []
       }

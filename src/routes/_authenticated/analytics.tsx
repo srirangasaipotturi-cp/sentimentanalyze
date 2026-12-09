@@ -6,7 +6,7 @@ import { GlassCard, PageHeader, SentimentBadge } from "@/components/app/ui";
 import { listAnalyses } from "@/lib/history";
 import { SENTIMENT_COLORS } from "@/lib/palette";
 
-export const Route = createFileRoute("/analytics")({
+export const Route = createFileRoute("/_authenticated/analytics")({
   head: () => ({
     meta: [
       { title: "Analytics — SentimentAI" },

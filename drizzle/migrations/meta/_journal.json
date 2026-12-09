@@ -15,6 +15,27 @@
       "when": 1796812111016,
       "tag": "0001_lock_analyses_reads_deletes",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796812404573,
+      "tag": "0002_analyses_owned_by_users",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796812487833,
+      "tag": "0003_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796812511048,
+      "tag": "0004_avatars_private_read",
+      "breakpoints": true
     }
   ]
 }

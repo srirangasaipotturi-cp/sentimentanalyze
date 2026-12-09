@@ -1,5 +1,10 @@
-import { Link } from "@tanstack/react-router";
-import { BarChart3, Brain, FileText, History, Home, Video } from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { getProfile } from "@/lib/profile";
+import { useSession } from "@/hooks/use-session";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { BarChart3, Brain, LogIn, LogOut, User, FileText, History, Home, Video } from "lucide-react";
 import type { ReactNode } from "react";
 
 const NAV = [
@@ -10,6 +15,29 @@ const NAV = [
   { to: "/analytics", label: "Analytics", icon: BarChart3 },
   { to: "/history", label: "History", icon: History },
 ] as const;
+
+function AccountControl() {
+  const { session, ready } = useSession();
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const { data: profile } = useQuery({ queryKey: ["profile"], queryFn: getProfile, enabled: !!session });
+  if (!ready) return <span className="w-20 shrink-0" />;
+  if (!session) return <Button asChild size="sm" className="shrink-0 bg-brand"><Link to="/auth"><LogIn className="size-4" /> Sign in</Link></Button>;
+  async function signOut() {
+    await qc.cancelQueries(); qc.clear();
+    await supabase.auth.signOut();
+    void navigate({ to: "/auth", replace: true });
+  }
+  return (
+    <div className="flex shrink-0 items-center gap-2">
+      <Link to="/account" className="flex items-center gap-2 rounded-lg px-2 py-1 hover:bg-secondary" aria-label="Your account">
+        {profile?.avatarSrc ? <img src={profile.avatarSrc} alt="" className="size-7 rounded-full object-cover" /> : <span className="grid size-7 place-items-center rounded-full bg-secondary"><User className="size-4" aria-hidden="true" /></span>}
+        <span className="hidden max-w-32 truncate text-sm lg:inline">{profile?.display_name ?? session.user.email}</span>
+      </Link>
+      <Button size="sm" variant="outline" onClick={() => void signOut()}><LogOut className="size-4" /><span className="sr-only sm:not-sr-only">Sign out</span></Button>
+    </div>
+  );
+}
 
 export function AppShell({ children }: { children: ReactNode }) {
   return (
@@ -31,6 +59,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Link>
             ))}
           </nav>
+          <AccountControl />
         </div>
       </header>
       <main className="mx-auto max-w-7xl px-4 py-10">{children}</main>

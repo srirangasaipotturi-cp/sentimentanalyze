@@ -47,8 +47,9 @@ function TextPage() {
     },
     onSuccess: async (r, t) => {
       setResult(r);
-      await saveAnalysis({ kind: "text", input_preview: t.slice(0, 240), sentiment: r.sentiment, confidence: r.confidence, model: r.model, processing_ms: r.processingMs, details: r });
-      void qc.invalidateQueries({ queryKey: ["analyses"] });
+      const saved = await saveAnalysis({ kind: "text", input_preview: t.slice(0, 240), sentiment: r.sentiment, confidence: r.confidence, model: r.model, processing_ms: r.processingMs, details: r });
+      if (saved) void qc.invalidateQueries({ queryKey: ["analyses"] });
+      else toast("Sign in to save this result to your history.");
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Analysis failed"),
   });
