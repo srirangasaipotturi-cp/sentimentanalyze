@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## SentimentAI architecture
+- AI calls (text classification, frame expressions, transcription) live in src/lib/sentiment.server.ts behind server functions in sentiment.functions.ts; the Python/scikit-learn stack from the spec is replaced by the AI Gateway because the app runs on Workers.
+- Fusion rule and metrics are pure functions in src/lib/sentiment.ts with tests in src/test/sentiment.test.ts; change them there only.
+- Video frames are sampled in the browser (src/lib/frames.ts); the server receives frames plus the video file (≤25 MB) for transcription.
+- History is scoped by an anonymous per-browser client_id (no accounts yet) in the `analyses` table.
+- Chart colors use theme tokens via src/lib/palette.ts, never hex literals.
