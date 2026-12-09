@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { deleteAnalysisFn, listAnalysesFn } from "./history.functions";
 import type { Json } from "@/integrations/supabase/types";
 
 const KEY = "sentimentai-client-id";
@@ -17,12 +18,9 @@ export async function saveAnalysis(row: { kind: "text" | "video"; input_preview:
 }
 
 export async function listAnalyses(): Promise<AnalysisRow[]> {
-  const { data, error } = await supabase.from("analyses").select("id,kind,input_preview,sentiment,confidence,model,processing_ms,details,created_at").eq("client_id", getClientId()).order("created_at", { ascending: false }).limit(500);
-  if (error) throw error;
-  return data ?? [];
+  return (await listAnalysesFn({ data: { clientId: getClientId() } })) as AnalysisRow[];
 }
 
 export async function deleteAnalysis(id: string) {
-  const { error } = await supabase.from("analyses").delete().eq("id", id).eq("client_id", getClientId());
-  if (error) throw error;
+  await deleteAnalysisFn({ data: { clientId: getClientId(), id } });
 }
