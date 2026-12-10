@@ -76,7 +76,11 @@ export async function analyzeFrames(frames: { dataUrl: string; timeSec: number }
   });
 }
 
-export async function transcribe(file: Blob): Promise<string> {
+export async function transcribe(blob: Blob, name = "video.mp4"): Promise<string> {
+  // The transcription service rejects a bare Blob; send a named file with a supported type.
+  // MOV shares MP4's container family, so it is sent as MP4.
+  const ext = /\.webm$/i.test(name) ? "webm" : "mp4";
+  const file = new File([blob], `video.${ext}`, { type: `video/${ext}` });
   try {
     const r = await transcribeAudio({ model: "openai/gpt-transcribe", file, response_format: "json" });
     return (typeof r === "string" ? r : r.text ?? "").trim();

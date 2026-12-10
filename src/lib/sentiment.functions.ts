@@ -28,14 +28,14 @@ export const analyzeVideo = createServerFn({ method: "POST" })
     if (!(d instanceof FormData)) throw new Error("Expected form data");
     const video = d.get("video");
     const frames = frameSchema.parse(JSON.parse(String(d.get("frames") ?? "[]")));
-    return { video: video instanceof Blob && video.size > 0 && video.size <= MAX_VIDEO ? video : null, frames };
+    return { name: video instanceof File ? video.name : "video.mp4", video: video instanceof Blob && video.size > 0 && video.size <= MAX_VIDEO ? video : null, frames };
   })
   .handler(async ({ data }): Promise<{ result: VideoAnalysis | null; error: string | null }> => {
     const t0 = Date.now();
     try {
       const [frames, transcript] = await Promise.all([
         analyzeFrames(data.frames),
-        data.video ? transcribe(data.video) : Promise.resolve(""),
+        data.video ? transcribe(data.video, data.name) : Promise.resolve(""),
       ]);
       const speech = transcript.split(/\s+/).filter(Boolean).length >= 3 ? await classifyText(transcript) : null;
       return { result: { frames, transcript, speech, fusion: fuse(frames, speech), processingMs: Date.now() - t0 }, error: null };
