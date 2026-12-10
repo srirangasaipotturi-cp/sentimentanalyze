@@ -20,22 +20,30 @@ export const evaluateAiModel = createServerFn({ method: "POST" })
 
 export interface VideoAnalysis { frames: FrameResult[]; transcript: string; speech: TextResult | null; fusion: FusionResult; processingMs: number }
 
+// The speech service refuses files above 25 MB, so a raw video only goes when it fits.
 const MAX_VIDEO = 25 * 1024 * 1024;
+const MAX_AUDIO = 24 * 1024 * 1024;
 const frameSchema = z.array(z.object({ dataUrl: z.string().startsWith("data:image/").max(400_000), timeSec: z.number() })).max(12);
 
 export const analyzeVideo = createServerFn({ method: "POST" })
   .inputValidator((d) => {
     if (!(d instanceof FormData)) throw new Error("Expected form data");
     const video = d.get("video");
+    const audio = d.get("audio");
     const frames = frameSchema.parse(JSON.parse(String(d.get("frames") ?? "[]")));
-    return { name: video instanceof File ? video.name : "video.mp4", video: video instanceof Blob && video.size > 0 && video.size <= MAX_VIDEO ? video : null, frames };
+    return {
+      name: video instanceof File ? video.name : "video.mp4",
+      video: video instanceof Blob && video.size > 0 && video.size <= MAX_VIDEO ? video : null,
+      audio: audio instanceof Blob && audio.size > 0 && audio.size <= MAX_AUDIO ? audio : null,
+      frames,
+    };
   })
   .handler(async ({ data }): Promise<{ result: VideoAnalysis | null; error: string | null }> => {
     const t0 = Date.now();
     try {
       const [frames, transcript] = await Promise.all([
         analyzeFrames(data.frames),
-        data.video ? transcribe(data.video, data.name) : Promise.resolve(""),
+        data.audio ? transcribe(data.audio, "audio.wav") : data.video ? transcribe(data.video, data.name) : Promise.resolve(""),
       ]);
       const speech = transcript.split(/\s+/).filter(Boolean).length >= 3 ? await classifyText(transcript) : null;
       return { result: { frames, transcript, speech, fusion: fuse(frames, speech), processingMs: Date.now() - t0 }, error: null };

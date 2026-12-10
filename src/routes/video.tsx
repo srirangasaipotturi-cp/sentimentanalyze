@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { GlassCard, PageHeader, ScoreBars, SentimentBadge } from "@/components/app/ui";
 import { analyzeVideo, type VideoAnalysis } from "@/lib/sentiment.functions";
 import { EXPRESSIONS } from "@/lib/sentiment";
+import { extractAudio } from "@/lib/audio";
 import { extractFrames } from "@/lib/frames";
 import { saveAnalysis } from "@/lib/history";
 import { EXPRESSION_COLORS } from "@/lib/palette";
@@ -27,7 +28,9 @@ export const Route = createFileRoute("/video")({
   component: VideoPage,
 });
 
-const MAX_MB = 25;
+const MAX_MB = 500;
+// Above this the raw file can't be handed to the speech service, so its audio track is read instead.
+const MAX_SPEECH_MB = 25;
 const STEPS = ["Reading video", "Sampling frames", "Analyzing faces & transcribing speech", "Fusing results"];
 
 function VideoPage() {
@@ -58,13 +61,17 @@ function VideoPage() {
       setFrames(fr);
       setStep(2);
       const fd = new FormData();
-      fd.append("video", file);
       fd.append("frames", JSON.stringify(fr));
+      const clip = await extractAudio(file);
+      if (clip) fd.append("audio", clip.blob, "audio.wav");
+      else if (file.size <= MAX_SPEECH_MB * 1024 * 1024) fd.append("video", file);
       const r = await run({ data: fd });
       if (r.error || !r.result) throw new Error(r.error ?? "Analysis failed");
       setStep(3);
       setResult(r.result);
       setStep(4);
+      if (clip?.trimmed) toast(`Speech is read from the first ${Math.round(clip.seconds / 60)} minutes of this recording.`);
+      else if (!clip && file.size > MAX_SPEECH_MB * 1024 * 1024) toast("This browser couldn't read the audio track, and the file is too large to transcribe whole, so the result uses facial expressions only.");
       const saved = await saveAnalysis({ kind: "video", input_preview: file.name, sentiment: r.result.fusion.sentiment, confidence: r.result.fusion.confidence, model: "Multimodal fusion", processing_ms: r.result.processingMs, details: r.result });
       if (saved) void qc.invalidateQueries({ queryKey: ["analyses"] });
       else toast("Sign in to save this result to your history.");
@@ -86,7 +93,7 @@ function VideoPage() {
 
   return (
     <div>
-      <PageHeader title="Video sentiment analysis" subtitle="Upload a short video. We sample frames to read facial expressions, transcribe the speech, and combine both into one result." />
+      <PageHeader title="Video sentiment analysis" subtitle="Upload a video up to 500 MB. We sample frames to read facial expressions, transcribe the speech from the first 10 minutes, and combine both into one result." />
       <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
         <GlassCard className="space-y-4">
           <label
