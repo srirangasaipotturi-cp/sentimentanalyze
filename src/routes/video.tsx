@@ -165,6 +165,14 @@ function VideoPage() {
           <GlassCard className="space-y-3 lg:col-span-1">
             <h2 className="font-display text-lg font-semibold">Speech</h2>
             {result.speech ? <div className="flex items-center gap-3"><SentimentBadge value={result.speech.sentiment} /><span className="text-sm text-muted-foreground">{(result.speech.confidence * 100).toFixed(0)}% confidence</span></div> : <p className="text-sm text-muted-foreground">No usable speech was detected.</p>}
+            {result.speech && (
+              <div className="space-y-3">
+                <ScoreBars scores={result.speech.scores} />
+                {result.speech.explanation && <p className="text-sm">{result.speech.explanation}</p>}
+                {result.speech.keywords.length > 0 && <div className="flex flex-wrap gap-2">{result.speech.keywords.map((k) => <span key={k} className="rounded-md bg-secondary px-2 py-1 text-xs">{k}</span>)}</div>}
+              </div>
+            )}
+            {result.transcript && <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Transcript</p>}
             {result.transcript && <blockquote className="max-h-56 overflow-y-auto rounded-lg bg-background/40 p-3 text-sm italic">"{result.transcript}"</blockquote>}
           </GlassCard>
         </div>
