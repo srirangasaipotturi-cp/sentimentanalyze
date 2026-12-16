@@ -12,7 +12,6 @@ const NAV = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/text", label: "Text", icon: FileText },
   { to: "/video", label: "Video", icon: Video },
-  { to: "/models", label: "Models", icon: Brain },
   { to: "/analytics", label: "Analytics", icon: BarChart3 },
   { to: "/history", label: "History", icon: History },
 ] as const;
