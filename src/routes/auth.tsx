@@ -47,9 +47,9 @@ function AuthPage() {
     if (search.redirect) sessionStorage.setItem(RETURN_KEY, search.redirect);
     if (readAuthLink(window.location.hash) === "error") setNotice("That email link is invalid or has expired. Sign in, or ask for a new one below.");
     const goBack = () => {
-      const to = sessionStorage.getItem(RETURN_KEY) ?? "/history";
+      const to = sessionStorage.getItem(RETURN_KEY) ?? "/dashboard";
       sessionStorage.removeItem(RETURN_KEY);
-      void navigate({ to: to.startsWith("/") && !to.startsWith("//") ? to : "/history", replace: true });
+      void navigate({ to: to.startsWith("/") && !to.startsWith("//") ? to : "/dashboard", replace: true });
     };
     void supabase.auth.getSession().then(({ data }) => { if (data.session) goBack(); });
     const { data } = supabase.auth.onAuthStateChange((e, s) => { if (e === "SIGNED_IN" && s) goBack(); });

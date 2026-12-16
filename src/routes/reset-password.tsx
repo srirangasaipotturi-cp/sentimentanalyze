@@ -52,7 +52,7 @@ function ResetPage() {
       return;
     }
     toast.success("Password updated");
-    void navigate({ to: "/history", replace: true });
+    void navigate({ to: "/dashboard", replace: true });
   }
 
   return (

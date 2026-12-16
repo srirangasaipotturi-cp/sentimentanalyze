@@ -4,11 +4,12 @@ import { getProfile } from "@/lib/profile";
 import { useSession } from "@/hooks/use-session";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { BarChart3, Brain, LogIn, LogOut, User, FileText, History, Home, Video } from "lucide-react";
+import { BarChart3, Brain, LogIn, LogOut, User, FileText, History, Home, LayoutDashboard, Video } from "lucide-react";
 import type { ReactNode } from "react";
 
 const NAV = [
   { to: "/", label: "Home", icon: Home },
+  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/text", label: "Text", icon: FileText },
   { to: "/video", label: "Video", icon: Video },
   { to: "/models", label: "Models", icon: Brain },

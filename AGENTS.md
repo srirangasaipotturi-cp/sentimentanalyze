@@ -38,3 +38,4 @@ use the editor.
 - Chart colors use theme tokens via src/lib/palette.ts, never hex literals.
 - Profiles (display name, avatar) are created by a signup trigger; avatars live in the private `avatars` bucket under `<user_id>/` and are shown via signed URLs (public buckets are blocked). avatar_url stores `storage:<path>` for uploads or an https URL from the sign-in provider.
 - Emailed-link handling (reset/confirmation link state, confirmed check) lives in src/lib/auth-links.ts with tests in src/test/auth-links.test.ts; /reset-password opens its form only for a recovery link so a plain visit can never change a password.
+- Dashboard totals and shares are computed by summarize() in src/lib/dashboard.ts (tests in src/test/dashboard.test.ts); the dashboard is the signed-in landing page at /_authenticated/dashboard and shares the ["analyses"] query with Analytics and History.
