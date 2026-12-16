@@ -1,21 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { fuse, type FrameResult, type FusionResult, type Sentiment, type TextResult } from "./sentiment";
-import { analyzeFrames, classifyBatch, classifyText, friendlyError, transcribe } from "./sentiment.server";
+import { fuse, type FrameResult, type FusionResult, type TextResult } from "./sentiment";
+import { analyzeFrames, classifyText, friendlyError, transcribe } from "./sentiment.server";
 
 export const analyzeText = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ text: z.string().trim().min(3).max(8000) }).parse(d))
   .handler(async ({ data }): Promise<{ result: TextResult | null; error: string | null }> => {
     try { return { result: await classifyText(data.text), error: null }; }
     catch (e) { return { result: null, error: friendlyError(e) }; }
-  });
-
-export const evaluateAiModel = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ texts: z.array(z.string().max(500)).min(1).max(30) }).parse(d))
-  .handler(async ({ data }): Promise<{ labels: Sentiment[] | null; ms: number; error: string | null }> => {
-    const t0 = Date.now();
-    try { return { labels: await classifyBatch(data.texts), ms: Date.now() - t0, error: null }; }
-    catch (e) { return { labels: null, ms: 0, error: friendlyError(e) }; }
   });
 
 export interface VideoAnalysis { frames: FrameResult[]; transcript: string; speech: TextResult | null; fusion: FusionResult; processingMs: number }

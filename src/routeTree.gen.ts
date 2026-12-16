@@ -12,7 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
-import { Route as ModelsRouteImport } from './routes/models'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TextRouteImport } from './routes/text'
 import { Route as VideoRouteImport } from './routes/video'
@@ -33,11 +32,6 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ModelsRoute = ModelsRouteImport.update({
-  id: '/models',
-  path: '/models',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -79,7 +73,6 @@ const AuthenticatedHistoryRoute = AuthenticatedHistoryRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
-  '/models': typeof ModelsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/text': typeof TextRoute
   '/video': typeof VideoRoute
@@ -91,7 +84,6 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
-  '/models': typeof ModelsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/text': typeof TextRoute
   '/video': typeof VideoRoute
@@ -105,7 +97,6 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
-  '/models': typeof ModelsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/text': typeof TextRoute
   '/video': typeof VideoRoute
@@ -119,7 +110,6 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
-    | '/models'
     | '/reset-password'
     | '/text'
     | '/video'
@@ -131,7 +121,6 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
-    | '/models'
     | '/reset-password'
     | '/text'
     | '/video'
@@ -144,7 +133,6 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
-    | '/models'
     | '/reset-password'
     | '/text'
     | '/video'
@@ -158,7 +146,6 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
-  ModelsRoute: typeof ModelsRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TextRoute: typeof TextRoute
   VideoRoute: typeof VideoRoute
@@ -185,13 +172,6 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/models': {
-      id: '/models'
-      path: '/models'
-      fullPath: '/models'
-      preLoaderRoute: typeof ModelsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -267,7 +247,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
-  ModelsRoute: ModelsRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TextRoute: TextRoute,
   VideoRoute: VideoRoute,

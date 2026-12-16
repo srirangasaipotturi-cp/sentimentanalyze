@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, BarChart3, Brain, FileText, Mic, ScanFace, Video } from "lucide-react";
+import { ArrowRight, BarChart3, Brain, FileText, Mic, ScanFace } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/app/ui";
 
@@ -23,7 +23,6 @@ const FEATURES = [
   { icon: Mic, title: "Speech transcription", body: "Audio is transcribed automatically and the transcript gets its own sentiment." },
   { icon: Brain, title: "Multimodal fusion", body: "Visual and speech results are combined with a documented weighted strategy." },
   { icon: BarChart3, title: "Analytics & history", body: "Track every analysis, see distributions over time and export reports." },
-  { icon: Video, title: "Model comparison", body: "Compare models on a labeled set with accuracy, F1 and a confusion matrix." },
 ];
 
 function Index() {
