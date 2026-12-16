@@ -37,3 +37,4 @@ use the editor.
 - Analyses belong to the signed-in user (user_id, owner-only RLS); History and Analytics live under _authenticated. Pre-sign-in rows made in a browser are claimed once via claimBrowserHistory (by client_id).
 - Chart colors use theme tokens via src/lib/palette.ts, never hex literals.
 - Profiles (display name, avatar) are created by a signup trigger; avatars live in the private `avatars` bucket under `<user_id>/` and are shown via signed URLs (public buckets are blocked). avatar_url stores `storage:<path>` for uploads or an https URL from the sign-in provider.
+- Emailed-link handling (reset/confirmation link state, confirmed check) lives in src/lib/auth-links.ts with tests in src/test/auth-links.test.ts; /reset-password opens its form only for a recovery link so a plain visit can never change a password.

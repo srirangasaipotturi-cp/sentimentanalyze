@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { GlassCard } from "@/components/app/ui";
 import { SocialButtons } from "@/components/app/SocialButtons";
 import { supabase } from "@/integrations/supabase/client";
+import { readAuthLink } from "@/lib/auth-links";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>): { redirect?: string } => {
@@ -38,9 +39,13 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  // Set while an account is waiting for its email to be confirmed.
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+  const switchTo = (m: typeof mode) => { setMode(m); setNotice(null); setPendingEmail(null); };
 
   useEffect(() => {
     if (search.redirect) sessionStorage.setItem(RETURN_KEY, search.redirect);
+    if (readAuthLink(window.location.hash) === "error") setNotice("That email link is invalid or has expired. Sign in, or ask for a new one below.");
     const goBack = () => {
       const to = sessionStorage.getItem(RETURN_KEY) ?? "/history";
       sessionStorage.removeItem(RETURN_KEY);
@@ -53,15 +58,22 @@ function AuthPage() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setBusy(true); setNotice(null);
+    setBusy(true); setNotice(null); setPendingEmail(null);
     try {
       if (mode === "signin") {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
+        if (error) {
+          if (error.code !== "email_not_confirmed" && !/not confirmed/i.test(error.message)) throw error;
+          setPendingEmail(email);
+          setNotice("Your email address isn't confirmed yet. Click the link we emailed you, then sign in.");
+        }
       } else if (mode === "signup") {
         const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/auth` } });
         if (error) throw error;
-        if (!data.session) setNotice("Check your email and click the confirmation link to finish creating your account.");
+        if (!data.session) {
+          setPendingEmail(email);
+          setNotice(`We sent a confirmation link to ${email}. Click it to finish creating your account.`);
+        }
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
         if (error) throw error;
@@ -70,6 +82,15 @@ function AuthPage() {
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Something went wrong");
     } finally { setBusy(false); }
+  }
+
+  async function resend() {
+    if (!pendingEmail) return;
+    setBusy(true);
+    const { error } = await supabase.auth.resend({ type: "signup", email: pendingEmail, options: { emailRedirectTo: `${window.location.origin}/auth` } });
+    setBusy(false);
+    if (error) toast.error(/rate|seconds|wait/i.test(error.message) ? "Please wait a minute before asking for another email." : "Couldn't send the email. Please try again.");
+    else toast.success("Confirmation email sent.");
   }
 
   const title = mode === "signin" ? "Welcome back" : mode === "signup" ? "Create your account" : "Reset your password";
@@ -82,12 +103,12 @@ function AuthPage() {
         <form onSubmit={submit} className="space-y-4">
           <div><Label htmlFor="email">Email</Label><Input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1.5 bg-background/40" /></div>
           {mode !== "forgot" && <div><Label htmlFor="password">Password</Label><Input id="password" type="password" required minLength={8} autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1.5 bg-background/40" /></div>}
-          {notice && <p role="status" className="rounded-lg border border-primary/40 bg-primary/10 p-3 text-sm">{notice}</p>}
+          {notice && <div role="status" className="rounded-lg border border-primary/40 bg-primary/10 p-3 text-sm"><p>{notice}</p>{pendingEmail && <button type="button" disabled={busy} onClick={() => void resend()} className="mt-2 font-medium text-primary hover:underline disabled:opacity-60">Resend confirmation email</button>}</div>}
           <Button type="submit" disabled={busy} className="w-full bg-brand">{busy && <Loader2 className="size-4 animate-spin" />}{mode === "signin" ? "Sign in" : mode === "signup" ? "Create account" : "Send reset link"}</Button>
         </form>
         <div className="mt-5 flex flex-wrap justify-between gap-2 text-sm">
-          {mode === "signin" ? <button className="text-primary hover:underline" onClick={() => setMode("signup")}>Create an account</button> : <button className="text-primary hover:underline" onClick={() => setMode("signin")}>Back to sign in</button>}
-          {mode === "signin" && <button className="text-muted-foreground hover:underline" onClick={() => setMode("forgot")}>Forgot password?</button>}
+          {mode === "signin" ? <button className="text-primary hover:underline" onClick={() => switchTo("signup")}>Create an account</button> : <button className="text-primary hover:underline" onClick={() => switchTo("signin")}>Back to sign in</button>}
+          {mode === "signin" && <button className="text-muted-foreground hover:underline" onClick={() => switchTo("forgot")}>Forgot password?</button>}
         </div>
       </GlassCard>
     </div>
