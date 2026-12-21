@@ -22,4 +22,12 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).toBe("/signup");
   });
+
+  it("keeps the OAuth return page public and reachable at /auth", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    const matches = router.matchRoutes("/auth");
+
+    expect(matches.map((match) => match.routeId)).toEqual([rootRouteId, "/auth"]);
+  });
 });

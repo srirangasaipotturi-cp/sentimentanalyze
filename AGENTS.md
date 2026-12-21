@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## SentimentAI architecture
+- Vercel forwards only `/~oauth/initiate` to the published Lovable hosting proxy via a temporary redirect; the proxy supplies broker identity, so generated auth modules and provider credentials remain unchanged.
 - AI calls (text classification, frame expressions, transcription) live in src/lib/sentiment.server.ts behind server functions in sentiment.functions.ts; the Python/scikit-learn stack from the spec is replaced by the AI Gateway because the app runs on Workers.
 - Fusion rule and metrics are pure functions in src/lib/sentiment.ts with tests in src/test/sentiment.test.ts; change them there only.
 - Video frames are sampled in the browser (src/lib/frames.ts). The browser also extracts the audio track as a small 16 kHz mono WAV (src/lib/audio.ts, max 10 minutes) and that is what the server transcribes; the raw file is only sent when it is under the speech service's 25 MB cap. Uploads are capped at 500 MB in src/routes/video.tsx.
