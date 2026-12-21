@@ -8,6 +8,11 @@ describe("readAuthLink", () => {
   it("rejects an expired or invalid link", () => {
     expect(readAuthLink("#error=access_denied&error_code=otp_expired&type=recovery")).toBe("error");
   });
+  it("recognizes callback errors in query parameters and description-only errors", () => {
+    expect(readAuthLink("", "?error_code=otp_expired")).toBe("error");
+    expect(readAuthLink("#error_description=Invalid+link")).toBe("error");
+    expect(readAuthLink("#access_token=abc&type=signup", "?redirect=%2Fdashboard")).toBe("none");
+  });
   it("does not treat a plain visit or a sign-up link as a reset link", () => {
     expect(readAuthLink("")).toBe("none");
     expect(readAuthLink("#access_token=abc&type=signup")).toBe("none");

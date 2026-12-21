@@ -1,9 +1,10 @@
 /** What an emailed sign-in link brought back in the page address. */
 export type AuthLinkState = "recovery" | "error" | "none";
 
-export function readAuthLink(hash: string): AuthLinkState {
+export function readAuthLink(hash: string, search = ""): AuthLinkState {
   const p = new URLSearchParams(hash.replace(/^#/, ""));
-  if (p.get("error") || p.get("error_code")) return "error";
+  const query = new URLSearchParams(search.replace(/^\?/, ""));
+  if ([p, query].some((params) => params.get("error") || params.get("error_code") || params.get("error_description"))) return "error";
   return p.get("type") === "recovery" ? "recovery" : "none";
 }
 
