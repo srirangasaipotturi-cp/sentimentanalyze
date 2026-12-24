@@ -1,17 +1,40 @@
-import { streamResponse, transcribeAudio, GatewayError } from "@lovable.dev/ai-gateway";
+import { z } from "zod";
 import type { Expression, FrameResult, Sentiment, TextResult } from "./sentiment";
 
-const MODEL = "openai/gpt-6.1-sol" as const;
+const MODEL = "gpt-4o-mini";
 
-type Input = NonNullable<Parameters<typeof streamResponse<typeof MODEL>>[0]["input"]>;
+type Input = Array<{ role: "system" | "user"; content: string | Array<{ type: "text"; text: string } | { type: "image_url"; image_url: { url: string; detail: "low" } }> }>;
+
+class OpenAIError extends Error {
+  constructor(readonly httpStatus: number, readonly code: string) {
+    super("OpenAI request failed");
+  }
+}
+
+async function openaiRequest(path: string, body: string | FormData): Promise<unknown> {
+  const key = process.env["OPENAI_API_KEY"];
+  if (!key) throw new OpenAIError(503, "missing_api_key");
+  const response = await fetch(`https://api.openai.com/v1/${path}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, ...(typeof body === "string" ? { "Content-Type": "application/json" } : {}) },
+    body,
+    signal: AbortSignal.timeout(120_000),
+  });
+  if (!response.ok) {
+    const payload = await response.json().catch(() => null) as { error?: { code?: string } } | null;
+    throw new OpenAIError(response.status, payload?.error?.code ?? "request_failed");
+  }
+  return response.json();
+}
 
 async function streamJson(input: Input, name: string, schema: Record<string, unknown>): Promise<unknown> {
-  const stream = await streamResponse({ model: MODEL, input, text: { format: { type: "json_schema", name, schema, strict: true } } });
-  let out = "";
-  for await (const ev of stream) {
-    if (ev.type === "response.output_text.delta") out += ev.delta;
-  }
-  return JSON.parse(out);
+  const response = await openaiRequest("chat/completions", JSON.stringify({
+    model: MODEL, messages: input,
+    response_format: { type: "json_schema", json_schema: { name, schema, strict: true } },
+  })) as { choices?: Array<{ message?: { content?: string | null; refusal?: string | null } }> };
+  const message = response.choices?.[0]?.message;
+  if (message?.refusal || !message?.content) throw new Error("OpenAI returned no analysis");
+  return JSON.parse(message.content);
 }
 
 const textSchema = {
@@ -37,10 +60,11 @@ export async function classifyText(text: string): Promise<TextResult> {
     ],
     "sentiment",
     textSchema,
-  )) as { sentiment: Sentiment; positive: number; negative: number; neutral: number; keywords: string[]; explanation: string };
-  const sum = r.positive + r.negative + r.neutral || 1;
-  const scores = { positive: r.positive / sum, negative: r.negative / sum, neutral: r.neutral / sum };
-  return { sentiment: r.sentiment, confidence: scores[r.sentiment], scores, keywords: r.keywords, explanation: r.explanation, model: "SentimentAI language model", processingMs: Date.now() - t0 };
+  ));
+  const parsed = z.object({ sentiment: z.enum(["positive", "negative", "neutral"]), positive: z.number().min(0), negative: z.number().min(0), neutral: z.number().min(0), keywords: z.array(z.string()), explanation: z.string() }).parse(r);
+  const sum = parsed.positive + parsed.negative + parsed.neutral || 1;
+  const scores = { positive: parsed.positive / sum, negative: parsed.negative / sum, neutral: parsed.neutral / sum };
+  return { sentiment: parsed.sentiment, confidence: scores[parsed.sentiment], scores, keywords: parsed.keywords, explanation: parsed.explanation, model: "SentimentAI language model", processingMs: Date.now() - t0 };
 }
 
 export async function classifyBatch(texts: string[]): Promise<Sentiment[]> {
@@ -57,9 +81,9 @@ export async function classifyBatch(texts: string[]): Promise<Sentiment[]> {
 
 export async function analyzeFrames(frames: { dataUrl: string; timeSec: number }[]): Promise<FrameResult[]> {
   if (frames.length === 0) return [];
-  const content: Array<{ type: "input_text"; text: string } | { type: "input_image"; image_url: string; detail: "low" }> = [
-    { type: "input_text", text: `These are ${frames.length} frames sampled from one video, in order. For each frame, say whether a human face is clearly visible and estimate the visible facial expression (happy, sad, angry, surprised, fearful, disgusted, neutral) with a confidence 0-1. If no face, expression is "none" and confidence 0. Return JSON.` },
-    ...frames.map((f) => ({ type: "input_image" as const, image_url: f.dataUrl, detail: "low" as const })),
+  const content: Exclude<Input[number]["content"], string> = [
+    { type: "text", text: `These are ${frames.length} frames sampled from one video, in order. For each frame, say whether a human face is clearly visible and estimate the visible facial expression (happy, sad, angry, surprised, fearful, disgusted, neutral) with a confidence 0-1. If no face, expression is "none" and confidence 0. Return JSON.` },
+    ...frames.map((f) => ({ type: "image_url" as const, image_url: { url: f.dataUrl, detail: "low" as const } })),
   ];
   const r = (await streamJson(
     [{ role: "user", content }],
@@ -82,10 +106,14 @@ export async function transcribe(blob: Blob, name = "video.mp4"): Promise<string
   const ext = /\.wav$/i.test(name) ? "wav" : /\.webm$/i.test(name) ? "webm" : "mp4";
   const file = new File([blob], `audio.${ext}`, { type: ext === "wav" ? "audio/wav" : `video/${ext}` });
   try {
-    const r = await transcribeAudio({ model: "openai/gpt-transcribe", file, response_format: "json" });
-    return (typeof r === "string" ? r : r.text ?? "").trim();
+    const body = new FormData();
+    body.set("model", "gpt-4o-mini-transcribe");
+    body.set("file", file);
+    body.set("response_format", "json");
+    const r = z.object({ text: z.string() }).parse(await openaiRequest("audio/transcriptions", body));
+    return r.text.trim();
   } catch (e) {
-    if (e instanceof GatewayError) {
+    if (e instanceof OpenAIError && e.code !== "missing_api_key") {
       console.error("transcription failed", e.code, e.httpStatus);
       return "";
     }
@@ -94,9 +122,10 @@ export async function transcribe(blob: Blob, name = "video.mp4"): Promise<string
 }
 
 export function friendlyError(e: unknown): string {
-  if (e instanceof GatewayError) {
+  if (e instanceof OpenAIError) {
     console.error("AI error", e.code, e.httpStatus);
-    if (e.httpStatus === 402) return "AI credits are used up. Add credits in your workspace and try again.";
+    if (e.code === "missing_api_key") return "OpenAI is not configured. Set OPENAI_API_KEY on the server and try again.";
+    if (e.httpStatus === 402 || e.code === "insufficient_quota") return "OpenAI quota is used up. Check your OpenAI billing and try again.";
     if (e.httpStatus === 429) return "Too many requests right now. Please wait a moment and try again.";
     return "The AI service couldn't complete this analysis. Please try again.";
   }

@@ -1,5 +1,9 @@
 # Current tasks
 
+- [ ] Replace sentiment Gateway calls with direct OpenAI and verify mocked contract tests.
+- [ ] Build and start the independent Node production server for Render.
+- [ ] Live OpenAI and Render deployment verification awaits the user's Render environment settings and deployment.
+
 - [x] Diagnose the Vercel OAuth 404 and inspect the existing SDK and public callback.
 - [x] Add the narrow Vercel redirect without changing authentication or accounts.
 - [x] Verify redirect configuration, public callback, and browser initiation flow (Vercel rule emulated; real Lovable handoff checked).

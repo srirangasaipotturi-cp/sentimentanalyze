@@ -31,7 +31,8 @@ use the editor.
 
 ## SentimentAI architecture
 - Vercel forwards only `/~oauth/initiate` to the published Lovable hosting proxy via a temporary redirect; the proxy supplies broker identity, so generated auth modules and provider credentials remain unchanged.
-- AI calls (text classification, frame expressions, transcription) live in src/lib/sentiment.server.ts behind server functions in sentiment.functions.ts; the Python/scikit-learn stack from the spec is replaced by the AI Gateway because the app runs on Workers.
+- AI calls live in src/lib/sentiment.server.ts behind sentiment.functions.ts and use direct OpenAI with server-only OPENAI_API_KEY; never revert to the Gateway because independent deployment is required.
+- Production uses vite.render.config.ts with Nitro's node-server preset and starts .output/server/index.mjs with Node; vite.config.ts is only the existing Lovable preview/development configuration.
 - Fusion rule and metrics are pure functions in src/lib/sentiment.ts with tests in src/test/sentiment.test.ts; change them there only.
 - Video frames are sampled in the browser (src/lib/frames.ts). The browser also extracts the audio track as a small 16 kHz mono WAV (src/lib/audio.ts, max 10 minutes) and that is what the server transcribes; the raw file is only sent when it is under the speech service's 25 MB cap. Uploads are capped at 500 MB in src/routes/video.tsx.
 - Upload validation lives in src/lib/media-upload.ts; MP3 uploads skip frame sampling and use the existing WAV speech pipeline so audio-only recordings never enter video decoding.
