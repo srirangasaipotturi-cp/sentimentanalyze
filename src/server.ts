@@ -49,6 +49,16 @@ function isH3SwallowedErrorBody(body: string): boolean {
 // twice and renders garbled.
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    // Lovable Cloud serves the managed OAuth initiation endpoint. On Render,
+    // forward this fixed path there while preserving provider, redirect_uri,
+    // and state. The destination is fixed to avoid an open-redirect risk.
+    const requestUrl = new URL(request.url);
+    if (requestUrl.pathname === "/~oauth/initiate") {
+      const oauthUrl = new URL("/~oauth/initiate", "https://sentimentanalyze.lovable.app");
+      oauthUrl.search = requestUrl.search;
+      return Response.redirect(oauthUrl.toString(), 302);
+    }
+
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
