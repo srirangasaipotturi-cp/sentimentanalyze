@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Expression, FrameResult, Sentiment, TextResult } from "./sentiment";
 
-const MODEL = "gemini-2.5-flash";
+const MODEL = "gemini-3.5-flash-lite";
 type GeminiPart = { text: string } | { inlineData: { mimeType: string; data: string } };
 
 class GeminiError extends Error {
