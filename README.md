@@ -6,7 +6,7 @@ Build a complete,functional,responsive,ai powered web application
 
 This project was built with [Lovable](https://lovable.dev).
 
-**Live app**: https://sentimentanalyze.lovable.app
+**Live app**: https://sentimentanalyze.onrender.com
 
 ## Build with Lovable
 
